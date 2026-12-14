@@ -492,7 +492,7 @@ class OpenAICompatibleEntity(Entity):
                 "max_tokens"
                 if self.api_style == API_STYLE_CHAT
                 else "max_output_tokens"
-            ] = max_tokens
+            ] = int(max_tokens)
         if (temperature := options.get(CONF_TEMPERATURE)) is not None:
             args["temperature"] = temperature
         if (top_p := options.get(CONF_TOP_P)) is not None:

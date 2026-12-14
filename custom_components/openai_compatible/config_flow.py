@@ -30,7 +30,6 @@ from homeassistant.helpers import llm
 from homeassistant.helpers.selector import (
     NumberSelector,
     NumberSelectorConfig,
-    NumberSelectorMode,
     SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
@@ -127,6 +126,27 @@ async def _async_validate(
         raise CannotConnect from err
     else:
         return {}, detected
+
+
+def _req(key: str, options: Mapping[str, Any]) -> Any:
+    """Required schema field, defaulting to the stored value when there is one.
+
+    An explicit ``default=None`` would be validated against the field
+    validator (e.g. NumberSelector raises "expected float"), so only pass a
+    default when a value is actually stored.
+    """
+    value = options.get(key)
+    if value is None:
+        return probatio.Required(key)
+    return probatio.Required(key, default=value)
+
+
+def _opt(key: str, options: Mapping[str, Any]) -> Any:
+    """Optional schema field without a default when the value is unset."""
+    value = options.get(key)
+    if value is None:
+        return probatio.Optional(key)
+    return probatio.Optional(key, default=value)
 
 
 class OpenAICompatibleConfigFlow(ConfigFlow, domain="openai_compatible"):
@@ -540,9 +560,7 @@ class ConversationFlowHandler(SubentryFlowHandler):
             ] = str
         step_schema.update(
             {
-                probatio.Required(
-                    CONF_MODEL, default=options.get(CONF_MODEL)
-                ): self._model_field(),
+                _req(CONF_MODEL, options): self._model_field(),
                 probatio.Optional(
                     CONF_PROMPT,
                     description={
@@ -562,22 +580,15 @@ class ConversationFlowHandler(SubentryFlowHandler):
                         options=hass_apis, multiple=True, mode=SelectSelectorMode.LIST
                     )
                 ),
-                probatio.Optional(
-                    CONF_MAX_TOKENS, default=options.get(CONF_MAX_TOKENS)
-                ): NumberSelector(
-                    NumberSelectorConfig(
-                        min=1, max=1000000, mode=NumberSelectorMode.BOX
-                    )
+                # int validator (not NumberSelector) so the value stays an int
+                _opt(CONF_MAX_TOKENS, options): int,
+                _opt(CONF_TEMPERATURE, options): NumberSelector(
+                    NumberSelectorConfig(min=0, max=2, step=0.05)
                 ),
-                probatio.Optional(
-                    CONF_TEMPERATURE, default=options.get(CONF_TEMPERATURE)
-                ): NumberSelector(NumberSelectorConfig(min=0, max=2, step=0.05)),
-                probatio.Optional(
-                    CONF_TOP_P, default=options.get(CONF_TOP_P)
-                ): NumberSelector(NumberSelectorConfig(min=0, max=1, step=0.05)),
-                probatio.Optional(
-                    CONF_REASONING_EFFORT, default=options.get(CONF_REASONING_EFFORT)
-                ): SelectSelector(
+                _opt(CONF_TOP_P, options): NumberSelector(
+                    NumberSelectorConfig(min=0, max=1, step=0.05)
+                ),
+                _opt(CONF_REASONING_EFFORT, options): SelectSelector(
                     SelectSelectorConfig(
                         options=REASONING_EFFORT_OPTIONS,
                         translation_key=CONF_REASONING_EFFORT,
@@ -635,12 +646,10 @@ class AITaskFlowHandler(SubentryFlowHandler):
             )
         step_schema.update(
             {
-                probatio.Required(
-                    CONF_MODEL, default=options.get(CONF_MODEL)
-                ): self._model_field(),
-                probatio.Optional(
-                    CONF_IMAGE_MODEL, default=options.get(CONF_IMAGE_MODEL)
-                ): self._model_field(CONF_IMAGE_MODEL, hints=IMAGE_CAPABILITY_HINTS),
+                _req(CONF_MODEL, options): self._model_field(),
+                _opt(CONF_IMAGE_MODEL, options): self._model_field(
+                    CONF_IMAGE_MODEL, hints=IMAGE_CAPABILITY_HINTS
+                ),
             }
         )
 
@@ -690,9 +699,7 @@ class EvaluationFlowHandler(SubentryFlowHandler):
             step_schema[
                 probatio.Required(CONF_NAME, default=DEFAULT_EVALUATION_NAME)
             ] = str
-        step_schema[probatio.Required(CONF_MODEL, default=options.get(CONF_MODEL))] = (
-            self._model_field()
-        )
+        step_schema[_req(CONF_MODEL, options)] = self._model_field()
 
         return self.async_show_form(
             step_id="init",
@@ -740,12 +747,8 @@ class STTFlowHandler(SubentryFlowHandler):
             step_schema[probatio.Required(CONF_NAME, default=DEFAULT_STT_NAME)] = str
         step_schema.update(
             {
-                probatio.Required(
-                    CONF_MODEL, default=options.get(CONF_MODEL)
-                ): self._model_field(),
-                probatio.Optional(
-                    CONF_PROMPT, default=options.get(CONF_PROMPT)
-                ): TextSelector(
+                _req(CONF_MODEL, options): self._model_field(),
+                _opt(CONF_PROMPT, options): TextSelector(
                     TextSelectorConfig(multiline=True, type=TextSelectorType.TEXT)
                 ),
             }
@@ -797,9 +800,7 @@ class TTSFlowHandler(SubentryFlowHandler):
             step_schema[probatio.Required(CONF_NAME, default=DEFAULT_TTS_NAME)] = str
         step_schema.update(
             {
-                probatio.Required(
-                    CONF_MODEL, default=options.get(CONF_MODEL)
-                ): self._model_field(),
+                _req(CONF_MODEL, options): self._model_field(),
                 probatio.Optional(
                     CONF_TTS_VOICE,
                     default=options.get(CONF_TTS_VOICE, DEFAULT_TTS_VOICE),
@@ -808,9 +809,7 @@ class TTSFlowHandler(SubentryFlowHandler):
                     CONF_TTS_SPEED,
                     default=options.get(CONF_TTS_SPEED, DEFAULT_TTS_SPEED),
                 ): NumberSelector(NumberSelectorConfig(min=0.25, max=4.0, step=0.01)),
-                probatio.Optional(
-                    CONF_PROMPT, default=options.get(CONF_PROMPT)
-                ): TextSelector(
+                _opt(CONF_PROMPT, options): TextSelector(
                     TextSelectorConfig(multiline=True, type=TextSelectorType.TEXT)
                 ),
             }
