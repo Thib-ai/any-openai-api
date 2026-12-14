@@ -138,5 +138,5 @@ Use the STT entity in an Assist pipeline via **Settings > Voice assistants > Pip
 ## Development
 
 - The HACS action and hassfest validate the repository on every push (`.github/workflows/`).
-- Requirements: `openai>=3.60.0` (already installed by Home Assistant itself in standard installations).
+- Requirements: `openai>=2.45.0` — a floor only, so it always resolves against the `openai` version Home Assistant itself pins (HA 2026.9 through current).
 - Minimum Home Assistant version: 2026.12.

@@ -82,16 +82,23 @@ def _strip_unsupported_schema_keys(schema: dict[str, Any]) -> dict[str, Any]:
     return {k: v for k, v in schema.items() if k not in UNSUPPORTED_SCHEMA_KEYS}
 
 
+def _to_openapi(schema: Any, custom_serializer: Callable[[Any], Any] | None) -> Any:
+    """Convert a probatio schema to OpenAPI, tolerating older probatio versions."""
+    try:
+        return to_openapi(
+            schema, custom_serializer=custom_serializer, openapi_version="3.1.0"
+        )
+    except TypeError:
+        return to_openapi(schema, custom_serializer=custom_serializer)
+
+
 def _format_structured_output(
     schema: Any, llm_api: llm.APIInstance | None
 ) -> dict[str, Any]:
     """Convert a probatio schema to a JSON schema for structured output."""
-    return to_openapi(
+    return _to_openapi(
         schema,
-        custom_serializer=(
-            llm_api.custom_serializer if llm_api else llm.selector_serializer
-        ),
-        openapi_version="3.1.0",
+        llm_api.custom_serializer if llm_api else llm.selector_serializer,
     )
 
 
@@ -99,9 +106,7 @@ def _format_tool_chat(
     tool: llm.Tool, custom_serializer: Callable[[Any], Any] | None
 ) -> ChatCompletionFunctionToolParam:
     """Format a tool for the Chat Completions API."""
-    schema = to_openapi(
-        tool.parameters, custom_serializer=custom_serializer, openapi_version="3.1.0"
-    )
+    schema = _to_openapi(tool.parameters, custom_serializer)
     schema = _strip_unsupported_schema_keys(schema)
 
     tool_spec = FunctionDefinition(name=tool.name, parameters=schema)
@@ -114,9 +119,7 @@ def _format_tool_responses(
     tool: llm.Tool, custom_serializer: Callable[[Any], Any] | None
 ) -> FunctionToolParam:
     """Format a tool for the Responses API."""
-    schema = to_openapi(
-        tool.parameters, custom_serializer=custom_serializer, openapi_version="3.1.0"
-    )
+    schema = _to_openapi(tool.parameters, custom_serializer)
     schema = _strip_unsupported_schema_keys(schema)
     return FunctionToolParam(
         type="function",
