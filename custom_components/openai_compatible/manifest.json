@@ -1,0 +1,16 @@
+{
+  "domain": "openai_compatible",
+  "name": "OpenAI Compatible API",
+  "after_dependencies": ["assist_pipeline", "intent"],
+  "categories": ["ai_voice.ai_models", "ai_voice.speech"],
+  "codeowners": ["@Thib-ai"],
+  "config_flow": true,
+  "connectivity": ["cloud", "network"],
+  "dependencies": ["conversation"],
+  "documentation": "https://github.com/Thib-ai/any-openai-api",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/Thib-ai/any-openai-api/issues",
+  "requirements": ["openai>=3.60.0"],
+  "version": "1.0.0"
+}

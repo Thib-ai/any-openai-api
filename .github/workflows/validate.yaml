@@ -1,0 +1,24 @@
+name: Validate
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  cancel-in-progress: true
+  group: validate-${{ github.ref }}
+
+jobs:
+  validate-hacs:
+    runs-on: ubuntu-latest
+    name: HACS validation
+    steps:
+      - name: HACS validation
+        uses: "hacs/action@1ebf01c408f29afcb6406bd431bc98fd8cbb15aa" # main
+        with:
+          category: "integration"

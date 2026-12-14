@@ -1,0 +1,239 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "This endpoint is already configured"
+    },
+    "error": {
+      "cannot_connect": "Failed to connect to the API endpoint",
+      "invalid_auth": "Invalid API key",
+      "responses_not_supported": "This endpoint does not implement the Responses API (/responses returned 404). Choose the Chat Completions API instead.",
+      "unknown": "Unexpected error"
+    },
+    "step": {
+      "user": {
+        "title": "OpenAI-compatible API",
+        "description": "Choose the provider you want to connect to. Pick **Custom / other provider** to enter any OpenAI-compatible base URL yourself.",
+        "data": {
+          "provider": "Provider"
+        },
+        "data_description": {
+          "provider": "Known providers come with a preset base URL. The base URL can still be adjusted on the next step."
+        }
+      },
+      "connection": {
+        "title": "Connect to {provider}",
+        "description": "Enter the base URL of the OpenAI-compatible API of {provider}. See the [provider documentation]({docs_url}) for details.",
+        "data": {
+          "url": "Base URL",
+          "api_key": "API key",
+          "api_style": "API style",
+          "append_v1": "Append /v1 to the base URL if missing"
+        },
+        "data_description": {
+          "url": "The base URL of the API, for example https://api.openai.com/v1. Local servers like Ollama use http://localhost:11434/v1.",
+          "api_key": "The API key of the provider. Leave empty if the endpoint does not require authentication (for example a local server).",
+          "api_style": "Which OpenAI API style to use. Automatic detects whether the endpoint implements the Responses API (/responses) and falls back to the Chat Completions API (/chat/completions).",
+          "append_v1": "Most OpenAI-compatible APIs are served under /v1. Disable this for providers that serve their API at the root of the host, like Perplexity."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Re-authenticate with {url}",
+        "description": "The API key for the endpoint at {url} is no longer valid. Enter a new API key.",
+        "data": {
+          "api_key": "API key"
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure the endpoint",
+        "description": "Change the base URL, API key or API style of this endpoint.",
+        "data": {
+          "url": "Base URL",
+          "api_key": "API key",
+          "api_style": "API style",
+          "append_v1": "Append /v1 to the base URL if missing"
+        },
+        "data_description": {
+          "url": "The base URL of the API.",
+          "api_key": "The API key of the provider. Leave empty if the endpoint does not require authentication.",
+          "api_style": "Which OpenAI API style to use. Automatic re-detects whether the endpoint implements the Responses API.",
+          "append_v1": "Most OpenAI-compatible APIs are served under /v1. Disable this for providers that serve their API at the root of the host."
+        }
+      }
+    }
+  },
+  "config_subentries": {
+    "conversation": {
+      "entry_type": "Conversation agent",
+      "initiate_flow": {
+        "user": "Add conversation agent",
+        "reconfigure": "Reconfigure conversation agent"
+      },
+      "abort": {
+        "cannot_connect": "Failed to connect to the API endpoint",
+        "entry_not_loaded": "The main integration entry is not loaded. Make sure the integration is loaded before adding or reconfiguring services.",
+        "invalid_auth": "Invalid API key",
+        "unknown": "Unexpected error"
+      },
+      "step": {
+        "init": {
+          "title": "Conversation agent",
+          "description": "Configure the conversation agent. The model list is fetched from the endpoint; you can also enter a custom model id.",
+          "data": {
+            "name": "Name",
+            "model": "Model",
+            "prompt": "Prompt",
+            "llm_hass_api": "Home Assistant API",
+            "max_tokens": "Max tokens",
+            "temperature": "Temperature",
+            "top_p": "Top P",
+            "reasoning_effort": "Reasoning effort"
+          },
+          "data_description": {
+            "name": "The name of the conversation agent.",
+            "model": "The model to chat with, from the /models list of the endpoint or a custom id.",
+            "prompt": "Instruct how the LLM should respond. This can be a template.",
+            "llm_hass_api": "Expose Home Assistant APIs (like controlling devices) to this agent.",
+            "max_tokens": "Maximum number of tokens to generate. Leave empty to use the provider default. Unsupported values may cause request errors.",
+            "temperature": "Sampling temperature between 0 and 2. Leave empty to use the provider default.",
+            "top_p": "Nucleus sampling between 0 and 1. Leave empty to use the provider default.",
+            "reasoning_effort": "Reasoning effort for reasoning models (Responses API only). Leave empty to use the provider default."
+          }
+        }
+      }
+    },
+    "ai_task_data": {
+      "entry_type": "AI task",
+      "initiate_flow": {
+        "user": "Add AI task",
+        "reconfigure": "Reconfigure AI task"
+      },
+      "abort": {
+        "cannot_connect": "Failed to connect to the API endpoint",
+        "entry_not_loaded": "The main integration entry is not loaded. Make sure the integration is loaded before adding or reconfiguring services.",
+        "invalid_auth": "Invalid API key",
+        "unknown": "Unexpected error"
+      },
+      "step": {
+        "init": {
+          "title": "AI task",
+          "description": "Configure the AI task. The model is used for generate-data tasks; set an image model to also enable image generation.",
+          "data": {
+            "name": "Name",
+            "model": "Model",
+            "image_model": "Image model"
+          },
+          "data_description": {
+            "name": "The name of the AI task entity.",
+            "model": "The model used to generate data (structured text/JSON answers).",
+            "image_model": "The model used to generate images with the /images endpoint. Leave empty to disable image generation."
+          }
+        }
+      }
+    },
+    "ai_task_evaluate": {
+      "entry_type": "Evaluation",
+      "initiate_flow": {
+        "user": "Add evaluation",
+        "reconfigure": "Reconfigure evaluation"
+      },
+      "abort": {
+        "cannot_connect": "Failed to connect to the API endpoint",
+        "entry_not_loaded": "The main integration entry is not loaded. Make sure the integration is loaded before adding or reconfiguring services.",
+        "invalid_auth": "Invalid API key",
+        "unknown": "Unexpected error"
+      },
+      "step": {
+        "init": {
+          "title": "Evaluation",
+          "description": "Configure the model that answers evaluation questions with structured output.",
+          "data": {
+            "name": "Name",
+            "model": "Model"
+          },
+          "data_description": {
+            "name": "The name of the evaluation entity.",
+            "model": "The model used to answer evaluation questions."
+          }
+        }
+      }
+    },
+    "stt": {
+      "entry_type": "Speech-to-text",
+      "initiate_flow": {
+        "user": "Add speech-to-text",
+        "reconfigure": "Reconfigure speech-to-text"
+      },
+      "abort": {
+        "cannot_connect": "Failed to connect to the API endpoint",
+        "entry_not_loaded": "The main integration entry is not loaded. Make sure the integration is loaded before adding or reconfiguring services.",
+        "invalid_auth": "Invalid API key",
+        "unknown": "Unexpected error"
+      },
+      "step": {
+        "init": {
+          "title": "Speech-to-text",
+          "description": "Configure the transcription model. The transcription language is selected in the Assist pipeline.",
+          "data": {
+            "name": "Name",
+            "model": "Model",
+            "prompt": "Prompt"
+          },
+          "data_description": {
+            "name": "The name of the speech-to-text entity.",
+            "model": "The model used to transcribe speech with the /audio/transcriptions endpoint.",
+            "prompt": "Optional context or instructions for the transcription. The prompt must match the language of the audio and be supported by the selected model."
+          }
+        }
+      }
+    },
+    "tts": {
+      "entry_type": "Text-to-speech",
+      "initiate_flow": {
+        "user": "Add text-to-speech",
+        "reconfigure": "Reconfigure text-to-speech"
+      },
+      "abort": {
+        "cannot_connect": "Failed to connect to the API endpoint",
+        "entry_not_loaded": "The main integration entry is not loaded. Make sure the integration is loaded before adding or reconfiguring services.",
+        "invalid_auth": "Invalid API key",
+        "unknown": "Unexpected error"
+      },
+      "step": {
+        "init": {
+          "title": "Text-to-speech",
+          "description": "Configure the speech model. The available voices differ per provider.",
+          "data": {
+            "name": "Name",
+            "model": "Model",
+            "voice": "Voice",
+            "speed": "Speed",
+            "prompt": "Instructions"
+          },
+          "data_description": {
+            "name": "The name of the text-to-speech entity.",
+            "model": "The model used to generate speech with the /audio/speech endpoint.",
+            "voice": "The voice id of the provider, for example alloy for OpenAI or a Voxtral voice id for Mistral.",
+            "speed": "Playback speed between 0.25 and 4.0.",
+            "prompt": "Optional instructions that steer the style of the generated speech."
+          }
+        }
+      }
+    }
+  },
+  "selector": {
+    "api_style": {
+      "options": {
+        "auto": "Automatic (detect)",
+        "chat_completions": "Chat Completions API",
+        "responses": "Responses API"
+      }
+    },
+    "reasoning_effort": {
+      "options": {
+        "low": "Low",
+        "medium": "Medium",
+        "high": "High"
+      }
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "entity": {
+    "ai_task": {
+      "ai_task_data": {
+        "default": "mdi:robot"
+      },
+      "ai_task_evaluate": {
+        "default": "mdi:clipboard-check-outline"
+      }
+    },
+    "conversation": {
+      "conversation": {
+        "default": "mdi:robot-outline"
+      }
+    },
+    "stt": {
+      "stt": {
+        "default": "mdi:microphone-message"
+      }
+    },
+    "tts": {
+      "tts": {
+        "default": "mdi:volume-high"
+      }
+    }
+  }
+}
