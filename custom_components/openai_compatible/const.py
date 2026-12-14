@@ -140,13 +140,6 @@ PROVIDERS: list[Provider] = [
         "docs": "https://docs.fireworks.ai/tools-sdks/openai-compatibility",
     },
     {
-        "id": "xai",
-        "name": "xAI (Grok)",
-        "base_url": "https://api.x.ai/v1",
-        "append_v1": True,
-        "docs": "https://docs.x.ai/docs/api-reference",
-    },
-    {
         "id": "deepseek",
         "name": "DeepSeek",
         "base_url": "https://api.deepseek.com/v1",

@@ -45,7 +45,7 @@ from homeassistant.helpers.typing import VolDictType
 from . import (
     OpenAICompatibleConfigEntry,
     async_detect_api_style,
-    async_get_models,
+    async_get_model_capabilities,
     async_validate_client,
     async_validate_responses_support,
     create_client,
@@ -339,15 +339,50 @@ class OpenAICompatibleConfigFlow(ConfigFlow, domain="openai_compatible"):
         )
 
 
+# Capability keys (as reported in /models `capabilities` or LiteLLM's
+# /model/info `mode`) used to filter the model dropdown per service type.
+CHAT_CAPABILITY_HINTS = frozenset({"completion_chat", "chat", "text", "responses"})
+STT_CAPABILITY_HINTS = frozenset({"audio_transcription", "transcription", "stt"})
+TTS_CAPABILITY_HINTS = frozenset({"audio_speech", "speech", "tts"})
+IMAGE_CAPABILITY_HINTS = frozenset({"image_generation", "image", "images"})
+
+
+def _matches_capability(capabilities: set[str], hints: frozenset[str]) -> bool:
+    """Return if a capability key set matches any hint (exact or substring)."""
+    return any(hint in capabilities for hint in hints) or any(
+        hint in cap for cap in capabilities for hint in hints
+    )
+
+
+def filter_models_by_capability(
+    entries: list[tuple[str, set[str]]], hints: frozenset[str]
+) -> list[str]:
+    """Filter model ids by capability hints.
+
+    When the provider reports no capabilities at all, all models are kept;
+    models with unknown (empty) capabilities are always kept.
+    """
+    if not any(caps for _model_id, caps in entries):
+        return [model_id for model_id, _caps in entries]
+    return [
+        model_id
+        for model_id, caps in entries
+        if not caps or _matches_capability(caps, hints)
+    ]
+
+
 class SubentryFlowHandler(ConfigSubentryFlow):
     """Base flow for managing OpenAI-compatible service subentries."""
 
     options: dict[str, Any]
     models: list[str]
+    capability_hints: frozenset[str] = frozenset()
+    _raw_entries: list[tuple[str, set[str]]]
 
     def __init__(self) -> None:
         """Initialize the subentry flow."""
         self.models = []
+        self._raw_entries = []
 
     @property
     def _is_new(self) -> bool:
@@ -355,26 +390,58 @@ class SubentryFlowHandler(ConfigSubentryFlow):
         return self.source == SOURCE_USER
 
     async def _fetch_models(self) -> None:
-        """Fetch the model list from the endpoint."""
+        """Fetch the model list from the endpoint, filtered by capability."""
         entry = self._get_entry()
+        client = entry.runtime_data
         try:
-            self.models = await async_get_models(entry.runtime_data)
+            entries = list((await async_get_model_capabilities(client)).items())
         except openai.NotFoundError:
             # The provider does not implement /models; allow free-text models.
             self.models = []
+            return
         except (openai.AuthenticationError, openai.PermissionDeniedError) as err:
             raise InvalidAuth from err
         except openai.OpenAIError as err:
             raise CannotConnect from err
 
-    def _model_field(self, key: str = CONF_MODEL) -> Any:
+        if not any(caps for _model_id, caps in entries):
+            # LiteLLM-style proxies expose per-model modes via /model/info
+            try:
+                info = await client.with_options(timeout=10.0).get(
+                    "/model/info", cast_to=dict[str, Any]
+                )
+            except openai.OpenAIError:
+                info = None
+            if info:
+                modes: dict[str, set[str]] = {}
+                for deployment in info.get("data", []):
+                    mode = (deployment.get("model_info") or {}).get("mode")
+                    modes.setdefault(deployment.get("model_name"), set()).add(
+                        str(mode).lower() if mode else ""
+                    )
+                if any(modes.values()):
+                    entries = [
+                        (model_id, caps or modes.get(model_id, set()))
+                        for model_id, caps in entries
+                    ]
+
+        self._raw_entries = entries
+        self.models = filter_models_by_capability(entries, self.capability_hints)
+
+    def _model_field(
+        self, key: str = CONF_MODEL, hints: frozenset[str] | None = None
+    ) -> Any:
         """Return a model selector, falling back to free text without /models."""
-        if self.models:
+        models = self.models
+        if hints is not None and hints is not self.capability_hints:
+            # A different filter than the flow default (e.g. the image model
+            # field of an AI task): re-filter from the unfiltered list.
+            models = self._all_models_filtered(hints)
+        if models:
             return SelectSelector(
                 SelectSelectorConfig(
                     options=[
-                        SelectOptionDict(value=model, label=model)
-                        for model in self.models
+                        SelectOptionDict(value=model, label=model) for model in models
                     ],
                     custom_value=True,
                     mode=SelectSelectorMode.DROPDOWN,
@@ -382,6 +449,10 @@ class SubentryFlowHandler(ConfigSubentryFlow):
                 )
             )
         return TextSelector(TextSelectorConfig(type=TextSelectorType.TEXT))
+
+    def _all_models_filtered(self, hints: frozenset[str]) -> list[str]:
+        """Filter the raw model list with different hints (kept from fetch)."""
+        return filter_models_by_capability(self._raw_entries, hints)
 
     async def _async_abort_on_fetch_error(self) -> SubentryFlowResult | None:
         """Fetch models and abort the flow on connection/auth errors."""
@@ -426,6 +497,8 @@ class SubentryFlowHandler(ConfigSubentryFlow):
 
 class ConversationFlowHandler(SubentryFlowHandler):
     """Flow for managing conversation agent subentries."""
+
+    capability_hints = CHAT_CAPABILITY_HINTS
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
@@ -525,6 +598,8 @@ class ConversationFlowHandler(SubentryFlowHandler):
 class AITaskFlowHandler(SubentryFlowHandler):
     """Flow for managing AI task subentries (generate data / image)."""
 
+    capability_hints = CHAT_CAPABILITY_HINTS
+
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
@@ -565,7 +640,7 @@ class AITaskFlowHandler(SubentryFlowHandler):
                 ): self._model_field(),
                 probatio.Optional(
                     CONF_IMAGE_MODEL, default=options.get(CONF_IMAGE_MODEL)
-                ): self._model_field(CONF_IMAGE_MODEL),
+                ): self._model_field(CONF_IMAGE_MODEL, hints=IMAGE_CAPABILITY_HINTS),
             }
         )
 
@@ -579,6 +654,8 @@ class AITaskFlowHandler(SubentryFlowHandler):
 
 class EvaluationFlowHandler(SubentryFlowHandler):
     """Flow for managing evaluation subentries."""
+
+    capability_hints = CHAT_CAPABILITY_HINTS
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
@@ -627,6 +704,8 @@ class EvaluationFlowHandler(SubentryFlowHandler):
 
 class STTFlowHandler(SubentryFlowHandler):
     """Flow for managing speech-to-text subentries."""
+
+    capability_hints = STT_CAPABILITY_HINTS
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
@@ -682,6 +761,8 @@ class STTFlowHandler(SubentryFlowHandler):
 
 class TTSFlowHandler(SubentryFlowHandler):
     """Flow for managing text-to-speech subentries."""
+
+    capability_hints = TTS_CAPABILITY_HINTS
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None

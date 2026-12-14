@@ -90,7 +90,7 @@
           },
           "data_description": {
             "name": "The name of the conversation agent.",
-            "model": "The model to chat with, from the /models list of the endpoint or a custom id.",
+            "model": "The model to chat with, from the /models list of the endpoint (filtered to chat-capable models when the provider reports capabilities) or a custom id.",
             "prompt": "Instruct how the LLM should respond. This can be a template.",
             "llm_hass_api": "Expose Home Assistant APIs (like controlling devices) to this agent.",
             "max_tokens": "Maximum number of tokens to generate. Leave empty to use the provider default. Unsupported values may cause request errors.",
@@ -180,7 +180,7 @@
           },
           "data_description": {
             "name": "The name of the speech-to-text entity.",
-            "model": "The model used to transcribe speech with the /audio/transcriptions endpoint.",
+            "model": "The model used to transcribe speech with the /audio/transcriptions endpoint (filtered to transcription models when the provider reports capabilities).",
             "prompt": "Optional context or instructions for the transcription. The prompt must match the language of the audio and be supported by the selected model."
           }
         }
@@ -211,7 +211,7 @@
           },
           "data_description": {
             "name": "The name of the text-to-speech entity.",
-            "model": "The model used to generate speech with the /audio/speech endpoint.",
+            "model": "The model used to generate speech with the /audio/speech endpoint (filtered to speech models when the provider reports capabilities).",
             "voice": "The voice id of the provider, for example alloy for OpenAI or a Voxtral voice id for Mistral.",
             "speed": "Playback speed between 0.25 and 4.0.",
             "prompt": "Optional instructions that steer the style of the generated speech."

@@ -2,7 +2,7 @@
 
 A generic [Home Assistant](https://www.home-assistant.io/) integration for **any API that is compatible with the OpenAI API** — hosted providers, but also local and self-hosted servers.
 
-Instead of a hardcoded endpoint, you choose the **base URL** when you set the integration up, so one integration covers OpenAI, OpenRouter, Mistral, Hetzner, OVHcloud, Groq, xAI, DeepSeek, Perplexity, and local servers like Ollama, LM Studio, vLLM, or a LiteLLM proxy.
+Instead of a hardcoded endpoint, you choose the **base URL** when you set the integration up, so one integration covers OpenAI, OpenRouter, Mistral, Hetzner, OVHcloud, Groq, DeepSeek, Perplexity, and local servers like Ollama, LM Studio, vLLM, or a LiteLLM proxy.
 
 It supports everything the built-in OpenAI integration supports:
 
@@ -59,7 +59,7 @@ After the entry is created, add the services you need on the integration's page 
 - **Speech-to-text** — used as the STT provider of an Assist pipeline.
 - **Text-to-speech** — used by the `tts.speak` service and Assist responses. Set the provider's voice id, speed, and optional style instructions.
 
-The model dropdowns are filled from the endpoint's `/models` list, but you can always enter a custom model id.
+The model dropdowns are filled from the endpoint's `/models` list, filtered by the capabilities the provider reports (for example Mistral marks `audio_speech` / `audio_transcription` / `completion_chat` per model, so the TTS dropdown only shows speech models). LiteLLM-style proxies are filtered via `/model/info` modes. Providers that report no capabilities show the full list — and you can always enter a custom model id.
 
 ## Supported providers
 
@@ -76,7 +76,6 @@ Presets are included for these providers (base URL shown; all except Perplexity 
 | Cerebras | `https://api.cerebras.ai/v1` | yes | — | no | no |
 | Together AI | `https://api.together.xyz/v1` | yes | — | some | yes |
 | Fireworks AI | `https://api.fireworks.ai/inference/v1` | yes | — | yes | yes |
-| xAI (Grok) | `https://api.x.ai/v1` | yes | yes | — | yes |
 | DeepSeek | `https://api.deepseek.com/v1` | yes | no | no | no |
 | Perplexity | `https://api.perplexity.ai` (no `/v1`) | yes | no | no | no |
 | Scaleway Generative APIs | `https://api.scaleway.ai/v1` | yes | — | some | yes |
@@ -128,6 +127,8 @@ data:
 Use the STT entity in an Assist pipeline via **Settings > Voice assistants > Pipelines**.
 
 ## Notes and limitations
+
+- **Only Mistral has been properly live-tested end-to-end** (against a real `api.mistral.ai` key: model listing, API-style detection, chat + responses streaming, tool calling, structured-output evaluation, TTS and STT routes). All other providers are covered by presets and the generic code paths, but their exact behavior (which optional parameters they accept, error shapes, capability fields) was not verified against live APIs — treat the table above as documentation-based, not test-verified.
 
 - The API key is optional: local servers (Ollama, LM Studio, vLLM, LiteLLM) usually need none.
 - Conversation agents support streaming, tool calling, and image/PDF attachments (PDF only with the Responses API).

@@ -52,6 +52,33 @@ async def async_get_models(client: openai.AsyncOpenAI) -> list[str]:
     return [model.id async for model in client.with_options(timeout=10.0).models.list()]
 
 
+async def async_get_model_capabilities(
+    client: openai.AsyncOpenAI,
+) -> dict[str, set[str]]:
+    """Fetch model ids mapped to their reported capabilities.
+
+    The standard `/models` response only has ids; providers like Mistral add
+    a `capabilities` object. Models without capability info map to an empty
+    set. Raises `openai.NotFoundError` when the provider has no `/models`.
+    """
+    page = await client.with_options(timeout=10.0).models.list()
+    result: dict[str, set[str]] = {}
+    for model in page.data:
+        caps = getattr(model, "capabilities", None)
+        if isinstance(caps, dict):
+            items = caps.items()
+        elif caps is not None and hasattr(caps, "model_dump"):
+            items = caps.model_dump().items()
+        else:
+            items = ()
+        result[model.id] = {
+            str(key).lower()
+            for key, value in items
+            if value is True or (value and not isinstance(value, (dict, list, tuple)))
+        }
+    return result
+
+
 async def async_validate_client(client: openai.AsyncOpenAI) -> None:
     """Check that the endpoint is reachable and the credentials are accepted.
 
