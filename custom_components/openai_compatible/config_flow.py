@@ -1,6 +1,7 @@
 """Config flow for the OpenAI Compatible API integration."""
 
 from collections.abc import Mapping
+from json import JSONDecodeError
 import logging
 from typing import Any, override
 
@@ -40,6 +41,7 @@ from homeassistant.helpers.selector import (
     TextSelectorType,
 )
 from homeassistant.helpers.typing import VolDictType
+from homeassistant.util.json import json_loads
 
 from . import (
     OpenAICompatibleConfigEntry,
@@ -55,6 +57,7 @@ from .const import (
     API_STYLE_RESPONSES,
     CONF_API_STYLE,
     CONF_APPEND_V1,
+    CONF_EXTRA_PARAMS,
     CONF_IMAGE_MODEL,
     CONF_MAX_TOKENS,
     CONF_PROVIDER,
@@ -369,6 +372,13 @@ IMAGE_CAPABILITY_HINTS = frozenset({"image_generation", "image", "images"})
 
 def _matches_capability(capabilities: set[str], hints: frozenset[str]) -> bool:
     """Return if a capability key set matches any hint (exact or substring)."""
+    # Realtime/streaming models (e.g. audio_transcription_realtime) are for
+    # live WebSocket APIs; Home Assistant transcribes batch audio, so they are
+    # not useful for STT.
+    if any("transcription" in hint for hint in hints) and any(
+        "realtime" in cap for cap in capabilities
+    ):
+        return False
     return any(hint in capabilities for hint in hints) or any(
         hint in cap for cap in capabilities for hint in hints
     )
@@ -498,6 +508,26 @@ class SubentryFlowHandler(ConfigSubentryFlow):
         """Drop empty optional fields."""
         return {k: v for k, v in user_input.items() if v not in (None, "")}
 
+    def _validate_extra_params(self, user_input: dict[str, Any]) -> dict[str, str]:
+        """Validate the optional extra-params JSON object field."""
+        raw = user_input.get(CONF_EXTRA_PARAMS)
+        if not raw:
+            return {}
+        try:
+            parsed = json_loads(raw)
+        except JSONDecodeError:
+            return {CONF_EXTRA_PARAMS: "invalid_json"}
+        if not isinstance(parsed, dict):
+            return {CONF_EXTRA_PARAMS: "invalid_json"}
+        return {}
+
+    @staticmethod
+    def _extra_params_field(options: Mapping[str, Any]) -> Any:
+        """Return the extra-params JSON field for a subentry form."""
+        return TextSelector(
+            TextSelectorConfig(multiline=True, type=TextSelectorType.TEXT)
+        )
+
     def _finish(
         self, user_input: dict[str, Any], default_name: str
     ) -> SubentryFlowResult:
@@ -541,8 +571,11 @@ class ConversationFlowHandler(SubentryFlowHandler):
         if self._get_entry().state is not ConfigEntryState.LOADED:
             return self.async_abort(reason="entry_not_loaded")
 
+        errors: dict[str, str] = {}
         if user_input is not None:
-            return self._finish(user_input, DEFAULT_CONVERSATION_NAME)
+            errors = self._validate_extra_params(user_input)
+            if not errors:
+                return self._finish(user_input, DEFAULT_CONVERSATION_NAME)
 
         if abort := await self._async_abort_on_fetch_error():
             return abort
@@ -595,6 +628,7 @@ class ConversationFlowHandler(SubentryFlowHandler):
                         mode=SelectSelectorMode.DROPDOWN,
                     )
                 ),
+                _opt(CONF_EXTRA_PARAMS, options): self._extra_params_field(options),
             }
         )
 
@@ -603,6 +637,7 @@ class ConversationFlowHandler(SubentryFlowHandler):
             data_schema=self.add_suggested_values_to_schema(
                 probatio.Schema(step_schema), options
             ),
+            errors=errors,
         )
 
 
@@ -632,8 +667,11 @@ class AITaskFlowHandler(SubentryFlowHandler):
         if self._get_entry().state is not ConfigEntryState.LOADED:
             return self.async_abort(reason="entry_not_loaded")
 
+        errors: dict[str, str] = {}
         if user_input is not None:
-            return self._finish(user_input, DEFAULT_AI_TASK_NAME)
+            errors = self._validate_extra_params(user_input)
+            if not errors:
+                return self._finish(user_input, DEFAULT_AI_TASK_NAME)
 
         if abort := await self._async_abort_on_fetch_error():
             return abort
@@ -658,6 +696,7 @@ class AITaskFlowHandler(SubentryFlowHandler):
             data_schema=self.add_suggested_values_to_schema(
                 probatio.Schema(step_schema), options
             ),
+            errors=errors,
         )
 
 
@@ -687,8 +726,11 @@ class EvaluationFlowHandler(SubentryFlowHandler):
         if self._get_entry().state is not ConfigEntryState.LOADED:
             return self.async_abort(reason="entry_not_loaded")
 
+        errors: dict[str, str] = {}
         if user_input is not None:
-            return self._finish(user_input, DEFAULT_EVALUATION_NAME)
+            errors = self._validate_extra_params(user_input)
+            if not errors:
+                return self._finish(user_input, DEFAULT_EVALUATION_NAME)
 
         if abort := await self._async_abort_on_fetch_error():
             return abort
@@ -706,6 +748,7 @@ class EvaluationFlowHandler(SubentryFlowHandler):
             data_schema=self.add_suggested_values_to_schema(
                 probatio.Schema(step_schema), options
             ),
+            errors=errors,
         )
 
 
@@ -735,8 +778,11 @@ class STTFlowHandler(SubentryFlowHandler):
         if self._get_entry().state is not ConfigEntryState.LOADED:
             return self.async_abort(reason="entry_not_loaded")
 
+        errors: dict[str, str] = {}
         if user_input is not None:
-            return self._finish(user_input, DEFAULT_STT_NAME)
+            errors = self._validate_extra_params(user_input)
+            if not errors:
+                return self._finish(user_input, DEFAULT_STT_NAME)
 
         if abort := await self._async_abort_on_fetch_error():
             return abort
@@ -751,6 +797,7 @@ class STTFlowHandler(SubentryFlowHandler):
                 _opt(CONF_PROMPT, options): TextSelector(
                     TextSelectorConfig(multiline=True, type=TextSelectorType.TEXT)
                 ),
+                _opt(CONF_EXTRA_PARAMS, options): self._extra_params_field(options),
             }
         )
 
@@ -759,6 +806,7 @@ class STTFlowHandler(SubentryFlowHandler):
             data_schema=self.add_suggested_values_to_schema(
                 probatio.Schema(step_schema), options
             ),
+            errors=errors,
         )
 
 
@@ -788,8 +836,11 @@ class TTSFlowHandler(SubentryFlowHandler):
         if self._get_entry().state is not ConfigEntryState.LOADED:
             return self.async_abort(reason="entry_not_loaded")
 
+        errors: dict[str, str] = {}
         if user_input is not None:
-            return self._finish(user_input, DEFAULT_TTS_NAME)
+            errors = self._validate_extra_params(user_input)
+            if not errors:
+                return self._finish(user_input, DEFAULT_TTS_NAME)
 
         if abort := await self._async_abort_on_fetch_error():
             return abort
@@ -812,6 +863,7 @@ class TTSFlowHandler(SubentryFlowHandler):
                 _opt(CONF_PROMPT, options): TextSelector(
                     TextSelectorConfig(multiline=True, type=TextSelectorType.TEXT)
                 ),
+                _opt(CONF_EXTRA_PARAMS, options): self._extra_params_field(options),
             }
         )
 
@@ -820,4 +872,5 @@ class TTSFlowHandler(SubentryFlowHandler):
             data_schema=self.add_suggested_values_to_schema(
                 probatio.Schema(step_schema), options
             ),
+            errors=errors,
         )

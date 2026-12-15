@@ -68,6 +68,9 @@
         "user": "Add conversation agent",
         "reconfigure": "Reconfigure conversation agent"
       },
+      "error": {
+        "invalid_json": "Extra API parameters must be a valid JSON object, for example {\"temperature_note\": \"...\"}."
+      },
       "abort": {
         "cannot_connect": "Failed to connect to the API endpoint",
         "entry_not_loaded": "The main integration entry is not loaded. Make sure the integration is loaded before adding or reconfiguring services.",
@@ -86,7 +89,8 @@
             "max_tokens": "Max tokens",
             "temperature": "Temperature",
             "top_p": "Top P",
-            "reasoning_effort": "Reasoning effort"
+            "reasoning_effort": "Reasoning effort",
+            "extra_params": "Extra API parameters (JSON)"
           },
           "data_description": {
             "name": "The name of the conversation agent.",
@@ -96,7 +100,8 @@
             "max_tokens": "Maximum number of tokens to generate. Leave empty to use the provider default. Unsupported values may cause request errors.",
             "temperature": "Sampling temperature between 0 and 2. Leave empty to use the provider default.",
             "top_p": "Nucleus sampling between 0 and 1. Leave empty to use the provider default.",
-            "reasoning_effort": "Reasoning effort for reasoning models (Responses API only). Leave empty to use the provider default."
+            "reasoning_effort": "Reasoning effort for reasoning models (Responses API only). Leave empty to use the provider default.",
+            "extra_params": "Extra top-level request fields sent to the API as-is, for example provider-specific options like Mistral's prompt_mode. Must be a JSON object. Unsupported fields may cause request errors."
           }
         }
       }
@@ -163,6 +168,9 @@
         "user": "Add speech-to-text",
         "reconfigure": "Reconfigure speech-to-text"
       },
+      "error": {
+        "invalid_json": "Extra API parameters must be a valid JSON object, for example {\"diarize\": true}."
+      },
       "abort": {
         "cannot_connect": "Failed to connect to the API endpoint",
         "entry_not_loaded": "The main integration entry is not loaded. Make sure the integration is loaded before adding or reconfiguring services.",
@@ -176,12 +184,14 @@
           "data": {
             "name": "Name",
             "model": "Model",
-            "prompt": "Prompt"
+            "prompt": "Prompt",
+            "extra_params": "Extra API parameters (JSON)"
           },
           "data_description": {
             "name": "The name of the speech-to-text entity.",
             "model": "The model used to transcribe speech with the /audio/transcriptions endpoint (filtered to transcription models when the provider reports capabilities).",
-            "prompt": "Optional context or instructions for the transcription. The prompt must match the language of the audio and be supported by the selected model."
+            "prompt": "Optional context or instructions for the transcription. The prompt must match the language of the audio and be supported by the selected model.",
+            "extra_params": "Extra form fields sent to the transcription API as-is, for example {\"diarize\": true, \"timestamp_granularities\": [\"segment\"]} for Mistral. Must be a JSON object. Unsupported fields may cause request errors."
           }
         }
       }
@@ -191,6 +201,9 @@
       "initiate_flow": {
         "user": "Add text-to-speech",
         "reconfigure": "Reconfigure text-to-speech"
+      },
+      "error": {
+        "invalid_json": "Extra API parameters must be a valid JSON object, for example {\"expressiveness\": 2}."
       },
       "abort": {
         "cannot_connect": "Failed to connect to the API endpoint",
@@ -207,14 +220,16 @@
             "model": "Model",
             "voice": "Voice",
             "speed": "Speed",
-            "prompt": "Instructions"
+            "prompt": "Instructions",
+            "extra_params": "Extra API parameters (JSON)"
           },
           "data_description": {
             "name": "The name of the text-to-speech entity.",
             "model": "The model used to generate speech with the /audio/speech endpoint (filtered to speech models when the provider reports capabilities).",
             "voice": "The voice id of the provider, for example alloy for OpenAI or a Voxtral voice id for Mistral.",
             "speed": "Playback speed between 0.25 and 4.0.",
-            "prompt": "Optional instructions that steer the style of the generated speech."
+            "prompt": "Optional instructions that steer the style of the generated speech.",
+            "extra_params": "Extra top-level fields sent to the speech API as-is, for example {\"expressiveness\": 2} for Mistral Voxtral TTS (accepted range 1.0-5.0). Must be a JSON object. Unsupported fields may cause request errors."
           }
         }
       }

@@ -1,8 +1,9 @@
 """Base entity and LLM engines for the OpenAI Compatible API integration."""
 
 import base64
-from collections.abc import AsyncGenerator, Callable, Iterable
+from collections.abc import AsyncGenerator, Callable, Iterable, Mapping
 import json
+from json import JSONDecodeError
 from mimetypes import guess_file_type
 from pathlib import Path
 from typing import Any, Literal, cast
@@ -56,12 +57,14 @@ from homeassistant.helpers import device_registry as dr, llm
 from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.json import json_dumps
 from homeassistant.util import slugify
+from homeassistant.util.json import json_loads
 
 from . import OpenAICompatibleConfigEntry
 from .const import (
     API_STYLE_CHAT,
     API_STYLE_RESPONSES,
     CONF_API_STYLE,
+    CONF_EXTRA_PARAMS,
     CONF_MAX_TOKENS,
     CONF_REASONING_EFFORT,
     CONF_TEMPERATURE,
@@ -75,6 +78,25 @@ MAX_TOOL_ITERATIONS = 10
 
 # Keys that many OpenAI-compatible providers reject in tool/JSON schemas.
 UNSUPPORTED_SCHEMA_KEYS = {"oneOf", "anyOf", "allOf", "enum", "not"}
+
+
+def parse_extra_params(options: Mapping[str, Any]) -> dict[str, Any]:
+    """Parse the optional extra API parameters JSON object from subentry data.
+
+    Providers accept extra top-level request fields (for example Mistral's
+    ``expressiveness`` on /v1/audio/speech or ``diarize`` on transcriptions);
+    they are forwarded to the SDK as ``extra_body``.
+    """
+    raw = options.get(CONF_EXTRA_PARAMS)
+    if not raw:
+        return {}
+    try:
+        parsed = json_loads(raw)
+    except JSONDecodeError as err:
+        raise HomeAssistantError("Invalid extra API parameters JSON") from err
+    if not isinstance(parsed, dict):
+        raise HomeAssistantError("Extra API parameters must be a JSON object")
+    return parsed
 
 
 def _strip_unsupported_schema_keys(schema: dict[str, Any]) -> dict[str, Any]:
@@ -502,6 +524,8 @@ class OpenAICompatibleEntity(Entity):
             and (effort := options.get(CONF_REASONING_EFFORT)) is not None
         ):
             args["reasoning"] = {"effort": effort}
+        if extra := parse_extra_params(options):
+            args["extra_body"] = extra
         return args
 
     def _structured_output_format(

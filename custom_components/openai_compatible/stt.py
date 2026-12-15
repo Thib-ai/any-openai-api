@@ -16,7 +16,7 @@ from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import DEFAULT_STT_PROMPT, SUPPORTED_LANGUAGES
-from .entity import OpenAICompatibleEntity
+from .entity import OpenAICompatibleEntity, parse_extra_params
 
 if TYPE_CHECKING:
     from . import OpenAICompatibleConfigEntry
@@ -126,6 +126,7 @@ class OpenAICompatibleSTTEntity(stt.SpeechToTextEntity, OpenAICompatibleEntity):
                 response_format="json",
                 language=language or omit,
                 prompt=prompt or omit,
+                extra_body=parse_extra_params(options) or None,
             )
         except (openai.AuthenticationError, openai.PermissionDeniedError) as err:
             raise ConfigEntryAuthFailed(err) from err

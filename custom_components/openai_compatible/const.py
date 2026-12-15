@@ -25,6 +25,7 @@ CONF_TOP_P = "top_p"
 CONF_REASONING_EFFORT = "reasoning_effort"
 CONF_TTS_VOICE = "voice"
 CONF_TTS_SPEED = "tts_speed"
+CONF_EXTRA_PARAMS = "extra_params"
 
 # API styles. "auto" is resolved to a concrete style during setup by probing
 # the provider (see __init__.py).

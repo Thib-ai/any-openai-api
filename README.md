@@ -59,6 +59,8 @@ After the entry is created, add the services you need on the integration's page 
 - **Speech-to-text** — used as the STT provider of an Assist pipeline.
 - **Text-to-speech** — used by the `tts.speak` service and Assist responses. Set the provider's voice id, speed, and optional style instructions.
 
+Conversation, STT and TTS subentries also have an **Extra API parameters (JSON)** field: a JSON object of additional top-level request fields that is forwarded to the API as-is (via the SDK's `extra_body`). Use it for provider-specific options, for example Mistral TTS `{"expressiveness": 2}` (accepted range 1.0–5.0) or STT `{"diarize": true, "timestamp_granularities": ["segment"]}`. Unsupported fields may make the provider reject the request.
+
 The model dropdowns are filled from the endpoint's `/models` list, filtered by the capabilities the provider reports (for example Mistral marks `audio_speech` / `audio_transcription` / `completion_chat` per model, so the TTS dropdown only shows speech models). LiteLLM-style proxies are filtered via `/model/info` modes. Providers that report no capabilities show the full list — and you can always enter a custom model id.
 
 ## Supported providers

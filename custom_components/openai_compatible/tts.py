@@ -24,7 +24,7 @@ from .const import (
     DEFAULT_TTS_VOICE,
     SUPPORTED_LANGUAGES,
 )
-from .entity import OpenAICompatibleEntity
+from .entity import OpenAICompatibleEntity, parse_extra_params
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigSubentry
@@ -119,6 +119,7 @@ class OpenAICompatibleTTSEntity(TextToSpeechEntity, OpenAICompatibleEntity):
                 instructions=options.get(CONF_PROMPT) or None,
                 speed=options.get(CONF_TTS_SPEED, DEFAULT_TTS_SPEED),
                 response_format=codec,
+                extra_body=parse_extra_params(self.subentry.data) or None,
             ) as response:
                 response_data = bytearray()
                 async for chunk in response.iter_bytes():
