@@ -69,7 +69,7 @@
         "reconfigure": "Reconfigure conversation agent"
       },
       "error": {
-        "invalid_json": "Extra API parameters must be a valid JSON object, for example {\"temperature_note\": \"...\"}."
+        "invalid_json": "Extra API parameters must be a valid JSON object, for example \"prompt_mode\": \"...\" as key-value pairs."
       },
       "abort": {
         "cannot_connect": "Failed to connect to the API endpoint",
@@ -169,7 +169,7 @@
         "reconfigure": "Reconfigure speech-to-text"
       },
       "error": {
-        "invalid_json": "Extra API parameters must be a valid JSON object, for example {\"diarize\": true}."
+        "invalid_json": "Extra API parameters must be a valid JSON object, for example \"diarize\": true as key-value pairs."
       },
       "abort": {
         "cannot_connect": "Failed to connect to the API endpoint",
@@ -191,7 +191,7 @@
             "name": "The name of the speech-to-text entity.",
             "model": "The model used to transcribe speech with the /audio/transcriptions endpoint (filtered to transcription models when the provider reports capabilities).",
             "prompt": "Optional context or instructions for the transcription. The prompt must match the language of the audio and be supported by the selected model.",
-            "extra_params": "Extra form fields sent to the transcription API as-is, for example {\"diarize\": true, \"timestamp_granularities\": [\"segment\"]} for Mistral. Must be a JSON object. Unsupported fields may cause request errors."
+            "extra_params": "Extra form fields sent to the transcription API as-is, for example \"diarize\": true and \"timestamp_granularities\": [\"segment\"] for Mistral. Must be a JSON object of key-value pairs. Unsupported fields may cause request errors."
           }
         }
       }
@@ -203,7 +203,7 @@
         "reconfigure": "Reconfigure text-to-speech"
       },
       "error": {
-        "invalid_json": "Extra API parameters must be a valid JSON object, for example {\"expressiveness\": 2}."
+        "invalid_json": "Extra API parameters must be a valid JSON object, for example \"expressiveness\": 2 as key-value pairs."
       },
       "abort": {
         "cannot_connect": "Failed to connect to the API endpoint",
@@ -229,7 +229,7 @@
             "voice": "The voice id of the provider, for example alloy for OpenAI or a Voxtral voice id for Mistral.",
             "speed": "Playback speed between 0.25 and 4.0.",
             "prompt": "Optional instructions that steer the style of the generated speech.",
-            "extra_params": "Extra top-level fields sent to the speech API as-is, for example {\"expressiveness\": 2} for Mistral Voxtral TTS (accepted range 1.0-5.0). Must be a JSON object. Unsupported fields may cause request errors."
+            "extra_params": "Extra top-level fields sent to the speech API as-is, for example \"expressiveness\": 2 for Mistral Voxtral TTS (accepted range 1.0-5.0). Must be a JSON object of key-value pairs. Unsupported fields may cause request errors."
           }
         }
       }
