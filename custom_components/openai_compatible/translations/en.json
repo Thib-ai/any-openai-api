@@ -30,7 +30,7 @@
           "append_v1": "Append /v1 to the base URL if missing"
         },
         "data_description": {
-          "url": "The base URL of the API, for example https://api.openai.com/v1. Local servers like Ollama use http://localhost:11434/v1.",
+          "url": "The base URL of the API, including the version path, for example the OpenAI API URL or the address of a local server like Ollama.",
           "api_key": "The API key of the provider. Leave empty if the endpoint does not require authentication (for example a local server).",
           "api_style": "Which OpenAI API style to use. Automatic detects whether the endpoint implements the Responses API (/responses) and falls back to the Chat Completions API (/chat/completions).",
           "append_v1": "Most OpenAI-compatible APIs are served under /v1. Disable this for providers that serve their API at the root of the host, like Perplexity."
